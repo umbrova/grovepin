@@ -10,6 +10,9 @@ export const DEFAULT_DOMAINS: string[] = [
   'wistia.com',
   'wistia.net',
   'fast.wistia.com',
+  'drive.google.com',
+  'sharepoint.com',
+  'notion.so',
 ]
 
 const DEFAULT_SETTINGS: UserSettings = {

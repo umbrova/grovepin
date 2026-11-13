@@ -14,6 +14,7 @@
   let needsReload   = false
   let isAllowedSite = false
   let currentHost   = ''
+  let isFileUrl     = false
   let theme: 'auto' | 'light' | 'dark' = 'auto'
   let popupEl: HTMLElement
 
@@ -31,7 +32,9 @@
     let tab
     try {
       ;[tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-      if (tab?.id && tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('chrome-extension://')) {
+      isFileUrl = !!tab?.url?.startsWith('file://')
+      // file:// without file access never gets the content script — reloading won't help
+      if (tab?.id && tab.url && !isFileUrl && !tab.url.startsWith('chrome://') && !tab.url.startsWith('chrome-extension://')) {
         try { await chrome.tabs.sendMessage(tab.id, { type: 'PING' }) }
         catch { needsReload = true }
       }
@@ -175,7 +178,11 @@
   </div>
   {/if}
 
-  {#if !isAllowedSite && currentHost && !needsReload}
+  {#if isFileUrl}
+  <div class="file-url-banner">
+    🎬 To use Grovepin on local video files, go to chrome://extensions → Grovepin → Details → turn on <strong>Allow access to file URLs</strong>.
+  </div>
+  {:else if !isAllowedSite && currentHost && !needsReload}
   <div class="not-allowed-banner">
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
          stroke="currentColor" stroke-width="2">
@@ -188,7 +195,7 @@
   </div>
   {/if}
 
-  {#if isCustomDomain && !needsReload}
+  {#if isCustomDomain && !needsReload && !isFileUrl}
   <div class="site-enabled-banner">
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
          stroke="currentColor" stroke-width="2">
@@ -415,6 +422,8 @@
   .not-allowed-banner { display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: #EAF3DE; border-bottom: 0.5px solid #A8D4B8; font-size: 10px; color: #27500A; flex-shrink: 0; }
   .enable-btn { margin-left: auto; font-size: 10px; padding: 2px 8px; border: 0.5px solid #3B6D11; border-radius: 3px; background: transparent; color: #3B6D11; cursor: pointer; font-family: inherit; white-space: nowrap; }
   .enable-btn:hover { background: #C0DD97; }
+  .file-url-banner { padding: 6px 14px; background: #EAF3DE; border-bottom: 0.5px solid #A8D4B8; font-size: 10px; line-height: 1.45; color: #27500A; flex-shrink: 0; }
+  .file-url-banner strong { font-weight: 600; }
   .site-enabled-banner { display: flex; align-items: center; gap: 6px;
     padding: 6px 14px; background: #f5f5f3;
     border-bottom: 0.5px solid #e8e8e6;
@@ -491,6 +500,7 @@
     .popup:not([data-theme="light"]) .action-btn.primary { background: #1a3320; color: #5DCAA5; border-color: #0F6E56; }
     .popup:not([data-theme="light"]) .reload-banner { background: #2a1f00; border-color: #3a2f00; color: #BA7517; }
     .popup:not([data-theme="light"]) .reload-btn { border-color: #5a4000; color: #BA7517; }
+    .popup:not([data-theme="light"]) .file-url-banner { background: #1a3320; border-color: #0F6E56; color: #9FE1CB; }
   }
 
   .popup:global([data-theme="dark"]) {
@@ -547,4 +557,5 @@
   .popup:global([data-theme="dark"]) .action-btn.primary { background: #1a3320; color: #5DCAA5; border-color: #0F6E56; }
   .popup:global([data-theme="dark"]) .reload-banner { background: #2a1f00; border-color: #3a2f00; color: #BA7517; }
   .popup:global([data-theme="dark"]) .reload-btn { border-color: #5a4000; color: #BA7517; }
+  .popup:global([data-theme="dark"]) .file-url-banner { background: #1a3320; border-color: #0F6E56; color: #9FE1CB; }
 </style>

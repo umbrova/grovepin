@@ -1,4 +1,4 @@
-import type { Message, MessageResponse, Session } from '$types/index'
+import type { Message, MessageResponse, Session, UserSettings } from '$types/index'
 import {
   getAllSessions, getSession, saveSession, deleteSession,
   getSettings, saveSettings, generateId,
@@ -161,9 +161,23 @@ chrome.commands.onCommand.addListener((command) => {
 })
 
 // ─── Install handler ──────────────────────────────────────────────────────────
-chrome.runtime.onInstalled.addListener(({ reason }) => {
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === chrome.runtime.OnInstalledReason.INSTALL) {
     chrome.tabs.create({ url: chrome.runtime.getURL('src/options/index.html') })
+  }
+  if (reason === chrome.runtime.OnInstalledReason.UPDATE) {
+    const current = await chrome.storage.local.get('settings')
+    const stored: Partial<UserSettings> = current.settings ?? {}
+    // No stored list means getSettings() already falls back to DEFAULT_DOMAINS
+    if (!stored.allowedDomains) return
+    const storedDomains: string[] = stored.allowedDomains
+    const newDefaults = ['drive.google.com', 'sharepoint.com', 'notion.so']
+    const merged = Array.from(new Set([...storedDomains, ...newDefaults]))
+    if (merged.length !== storedDomains.length) {
+      await chrome.storage.local.set({
+        settings: { ...stored, allowedDomains: merged }
+      })
+    }
   }
 })
 

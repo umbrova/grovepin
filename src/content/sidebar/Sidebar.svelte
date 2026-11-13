@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import type { Session, Pin, SummaryResult, UserSettings } from '$types/index'
-  import { formatTimestamp, pauseVideo, resumeVideo, seekTo, getVideoProgress } from '$lib/video'
+  import { formatTimestamp, pauseVideo, resumeVideo, seekTo, getVideoProgress, getVideoElement } from '$lib/video'
   import { generateId } from '$lib/storage'
   import { downloadMarkdown } from '$lib/export'
 
@@ -25,6 +25,7 @@
   let summaryError          = ''
   let copyLinkState: 'idle' | 'copied' | 'error' = 'idle'
   let copySummaryDone       = false
+  let timestampsUnavailable = false   // no <video> reachable (e.g. player inside an iframe)
 
   $: threshold           = settings.summariseThreshold ?? 7
   $: pinsLeft            = Math.max(0, threshold - pins.length)
@@ -96,13 +97,16 @@
     }
   })
 
-  function openCompose() {
+  async function openCompose() {
     if (atPinLimit) return  // silently block — UI already shows message
     if (collapsed) collapsed = false   // auto-expand when pinning
-    pinnedTime = document.querySelector('video')?.currentTime ?? 0
+    const video = getVideoElement()
+    timestampsUnavailable = !video
+    pinnedTime = video?.currentTime ?? 0
     pauseVideo()
     noteText = ''; activePin = null; screen = 'compose'
-    setTimeout(() => (document.querySelector('.gp-textarea') as HTMLTextAreaElement)?.focus(), 50)
+    await tick()
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.gp-textarea')?.focus())
   }
 
   async function savePin() {
@@ -189,6 +193,17 @@
     setTimeout(() => copyLinkState = 'idle', 2500)
   }
 
+  // Keep keystrokes away from host-page players (e.g. OneDrive) that steal focus
+  function handleComposeKeydown(e: KeyboardEvent) {
+    e.stopPropagation()
+    e.stopImmediatePropagation()
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      savePin()
+    }
+    if (e.key === 'Escape') cancelCompose()
+  }
+
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape' && (screen === 'compose' || screen === 'edit')) cancelCompose()
     if (e.key === 'Enter' && !e.shiftKey && (screen === 'compose' || screen === 'edit')) { e.preventDefault(); savePin() }
@@ -219,7 +234,7 @@
 
 <!-- ── FULL SIDEBAR ──────────────────────────────────────────────────────── -->
 {:else}
-<aside class="gp-sidebar" bind:this={sidebarEl}>
+<aside class="gp-sidebar" bind:this={sidebarEl} on:mousedown|stopPropagation on:click|stopPropagation>
 
   <header class="gp-header">
     {#if screen === 'compose'}
@@ -239,6 +254,10 @@
       <button class="gp-collapse-btn" on:click={() => collapsed = true} title="Hide sidebar (Ctrl+Shift+H)" aria-label="Collapse sidebar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/><polyline points="18 8 21 11 18 14"/></svg></button>
     {/if}
   </header>
+
+  {#if timestampsUnavailable}
+    <p class="gp-ts-notice">⚠ Timestamps unavailable on this player</p>
+  {/if}
 
   {#if screen === 'list' || screen === 'empty'}
     <div class="gp-meta">
@@ -270,11 +289,15 @@
     <div class="gp-notes">
       {#each pins as pin (pin.id)}
         <div class="gp-note-row" role="listitem" on:dblclick={() => openEdit(pin)}>
-          <span class="gp-ts">{formatTimestamp(pin.timestamp)}</span>
+          {#if !timestampsUnavailable}
+            <span class="gp-ts">{formatTimestamp(pin.timestamp)}</span>
+          {/if}
           <span class="gp-note-text">{pin.text}</span>
           <div class="gp-note-actions">
             <button class="gp-action" on:click|stopPropagation={() => openEdit(pin)} title="Edit">✎</button>
-            <button class="gp-action" on:click|stopPropagation={() => seekTo(pin.timestamp)} title="Jump to">▶</button>
+            {#if !timestampsUnavailable}
+              <button class="gp-action" on:click|stopPropagation={() => seekTo(pin.timestamp)} title="Jump to">▶</button>
+            {/if}
             <button class="gp-action del" on:click|stopPropagation={() => deletePin(pin)} title="Delete">✕</button>
           </div>
         </div>
@@ -315,13 +338,23 @@
     <div class="gp-screen">
       <button class="gp-back" on:click={cancelCompose}>← back to notes</button>
       <div class="gp-ts-row">
-        <span class="gp-ts">{formatTimestamp(pinnedTime)}</span>
+        {#if !timestampsUnavailable}
+          <span class="gp-ts">{formatTimestamp(pinnedTime)}</span>
+        {/if}
         <span class="gp-screen-context">{session.videoTitle.slice(0, 26)}{session.videoTitle.length > 26 ? '…' : ''}</span>
-        {#if screen === 'edit'}
+        {#if screen === 'edit' && !timestampsUnavailable}
           <button class="gp-jump-btn" on:click={jumpToPin}>▶ Jump to</button>
         {/if}
       </div>
-      <textarea class="gp-textarea" placeholder="What caught your attention?" bind:value={noteText} rows="3"></textarea>
+      <textarea
+        class="gp-textarea"
+        placeholder="What caught your attention?"
+        bind:value={noteText}
+        rows="3"
+        on:mousedown|stopPropagation
+        on:click|stopPropagation
+        on:keyup|stopPropagation
+        on:keydown={handleComposeKeydown}></textarea>
       <p class="gp-char-hint">Esc to cancel · Enter to save</p>
       <div class="gp-screen-btns">
         <button class="gp-btn" on:click={cancelCompose}>Cancel</button>
@@ -433,6 +466,8 @@
   .gp-collapse-btn:hover { color: #3B6D11; background: #EAF3DE; }
   .gp-danger-btn { font-size: 9px; padding: 2px 7px; border: 0.5px solid #D85A30; border-radius: 3px; background: transparent; color: #712B13; cursor: pointer; margin-left: auto; font-family: inherit; }
 
+  .gp-ts-notice { font-size: 9px; color: #854F0B; background: #FFF8E6; padding: 4px 12px; border-bottom: 0.5px solid #e8e8e6; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
   .gp-meta { padding: 7px 12px; border-bottom: 0.5px solid #e8e8e6; flex-shrink: 0; }
   .gp-vtitle { font-size: 10px; color: #aaa; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gp-bar { height: 2.5px; background: #f0f0ee; border-radius: 99px; overflow: hidden; }
@@ -520,6 +555,7 @@
     .gp-sidebar:not([data-theme="light"]) .gp-textarea { background: #2a2a2a; border-color: #5DCAA5; color: #e8e6e0; }
     .gp-sidebar:not([data-theme="light"]) .gp-textarea:focus { box-shadow: 0 0 0 2px #1a3320; }
     .gp-sidebar:not([data-theme="light"]) .gp-divider { background: #2e2e2e; }
+    .gp-sidebar:not([data-theme="light"]) .gp-ts-notice { background: #2a1f00; color: #BA7517; border-color: #2e2e2e; }
     .gp-sidebar:not([data-theme="light"]) .gp-note-text, .gp-sidebar:not([data-theme="light"]) .gp-title { color: #e8e6e0; }
     .gp-sidebar:not([data-theme="light"]) .gp-sum-text { color: #aaa; }
     .gp-sidebar:not([data-theme="light"]) .gp-badge.green { background: #1a3320; color: #5DCAA5; }
@@ -553,6 +589,7 @@
   .gp-sidebar:global([data-theme="dark"]) .gp-textarea { background: #2a2a2a; border-color: #5DCAA5; color: #e8e6e0; }
   .gp-sidebar:global([data-theme="dark"]) .gp-textarea:focus { box-shadow: 0 0 0 2px #1a3320; }
   .gp-sidebar:global([data-theme="dark"]) .gp-divider { background: #2e2e2e; }
+  .gp-sidebar:global([data-theme="dark"]) .gp-ts-notice { background: #2a1f00; color: #BA7517; border-color: #2e2e2e; }
   .gp-sidebar:global([data-theme="dark"]) .gp-note-text, .gp-sidebar:global([data-theme="dark"]) .gp-title { color: #e8e6e0; }
   .gp-sidebar:global([data-theme="dark"]) .gp-sum-text { color: #aaa; }
   .gp-sidebar:global([data-theme="dark"]) .gp-badge.green { background: #1a3320; color: #5DCAA5; }

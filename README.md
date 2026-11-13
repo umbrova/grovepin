@@ -10,7 +10,9 @@ Grovepin is a Chrome extension that lets you drop timestamped notes on videos wh
 ## Features
 
 - **Pin moments** — press `N` on any video page to capture a timestamped note. Video pauses while you type, resumes on save.
-- **Works everywhere** — YouTube, Vimeo, Coursera, Udemy, Loom, LinkedIn Learning, Wistia, and any HTML5 video player
+- **Works everywhere** — YouTube, Vimeo, Coursera, Udemy, Loom, LinkedIn Learning, Wistia, Notion, and any HTML5 video player
+  - *Note:* Google Drive and SharePoint are in the default allowed domains, but sidebar support is not yet available on these sites (the video player renders inside an iframe). This will be addressed in a future release.
+- **Local files** — works on `file://` videos once you enable *Allow access to file URLs* at `chrome://extensions` → Grovepin → Details
 - **Site filtering** — only activates on known video sites by default. Enable on any site via the popup — one click, then reload.
 - **Jump back** — click any timestamp to seek the video to that exact moment
 - **AI summary** — after 7+ pins, summarise your notes into key points and revisit items with one click. 10 free summaries per month, no API key needed. Export notes as Markdown to summarise with any AI after the limit is reached.
@@ -39,7 +41,7 @@ Open via the popup's gear icon, or `chrome://extensions` → Grovepin → Detail
 | `theme` | `auto` | Light, dark, or auto (follows system preference) |
 | `pinShortcut` | `n` | Key that captures a pin while watching |
 | `summariseThreshold` | `7` | Minimum pins before AI summarise unlocks |
-| `allowedDomains` | `youtube.com`, `vimeo.com`, `loom.com`, `coursera.org`, `udemy.com`, `linkedin.com`, `wistia.com`, `wistia.net`, `fast.wistia.com` | Domains where Grovepin activates. Add custom domains via popup or Settings page |
+| `allowedDomains` | `youtube.com`, `vimeo.com`, `loom.com`, `coursera.org`, `udemy.com`, `linkedin.com`, `wistia.com`, `wistia.net`, `fast.wistia.com`, `drive.google.com`, `sharepoint.com`, `notion.so` | Domains where Grovepin activates. Add custom domains via popup or Settings page |
 
 ### Load unpacked (dev)
 ```bash
@@ -53,7 +55,7 @@ Then open `chrome://extensions` → Enable Developer mode → Load unpacked → 
 ## Tech stack
 
 - **Vite** + `vite-plugin-web-extension` — MV3 multi-entry build
-- **Svelte 5** + TypeScript — UI components
+- **Svelte 5** + TypeScript — UI components 
 - **Hand-written component styles** (no CSS framework)
 - **Manifest V3** — Chrome extension API
 - **Cloudflare Workers** (via [grovepin-worker](https://github.com/umbrova/grovepin-worker)) — AI proxy with rate limiting
