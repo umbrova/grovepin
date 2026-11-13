@@ -12,6 +12,7 @@ Grovepin is a Chrome extension that lets you drop timestamped notes on videos wh
 - **Pin moments** — press `N` on any video page to capture a timestamped note. Video pauses while you type, resumes on save.
 - **Works everywhere** — YouTube, Vimeo, Coursera, Udemy, Loom, LinkedIn Learning, Wistia, Notion, and any HTML5 video player
   - *Note:* Google Drive and SharePoint are in the default allowed domains, but sidebar support is not yet available on these sites (the video player renders inside an iframe). This will be addressed in a future release.
+  - *Note:* On OneDrive, open the video via its direct file URL for full Grovepin support. The file preview modal (opened by clicking a file in the browser) loads the video inside an iframe and is not yet supported.
 - **Local files** — works on `file://` videos once you enable *Allow access to file URLs* at `chrome://extensions` → Grovepin → Details
 - **Site filtering** — only activates on known video sites by default. Enable on any site via the popup — one click, then reload.
 - **Jump back** — click any timestamp to seek the video to that exact moment

@@ -114,10 +114,18 @@
 
     // FIX: read title on first pin save — page is fully loaded by now
     if (!session.videoTitle) {
-      const freshTitle = document.title
+      // YouTube's document.title can briefly read just "YouTube" — prefer the watch-page h1
+      const youtubeTitle = document.querySelector(
+        'h1.ytd-watch-metadata yt-formatted-string, h1.style-scope.ytd-watch-metadata'
+      )?.textContent?.trim()
+
+      const titleFromDoc = document.title
         .replace(/ - YouTube$/i, '')
+        .replace(/^YouTube$/i, '')
         .replace(/ \| .*$/, '')
-        .trim() || document.querySelector('h1')?.textContent?.trim() || 'Untitled video'
+        .trim()
+
+      const freshTitle = youtubeTitle || titleFromDoc || document.querySelector('h1')?.textContent?.trim() || 'Untitled video'
       session = { ...session, videoTitle: freshTitle }
       // Persist updated title
       await chrome.runtime.sendMessage({ type: 'SAVE_SESSION', payload: { session } })
