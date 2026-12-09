@@ -57,8 +57,8 @@
   $: keyMissing   = usingOwnKey && !settings.anthropicApiKey?.trim()
 
   // ─── Stay in the loop (email capture) ───────────────────────────────────────
-  // REPLACE_ME → your real Formspree form ID
-  const FORMSPREE_URL     = 'https://formspree.io/f/REPLACE_ME'
+  // Formspree form endpoint (form ID: meakeapp)
+  const FORMSPREE_URL     = 'https://formspree.io/f/meakeapp'
   const EMAIL_CAPTURE_KEY = 'emailCapture'
   const EMAIL_RE          = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
