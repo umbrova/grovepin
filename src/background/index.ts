@@ -3,7 +3,8 @@ import {
   getAllSessions, getSession, saveSession, deleteSession,
   getSettings, saveSettings, generateId,
 } from '$lib/storage'
-import { summarisePins } from '$lib/ai'
+import { getProvider, getRateLimitInfo } from '$lib/ai'
+import { SETTINGS_HINT, SUMMARISE_FAILED_MSG } from '$lib/ai/messages'
 
 // ─── Message router ───────────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener(
@@ -79,11 +80,33 @@ async function handle(msg: Message & { type: string }): Promise<MessageResponse>
         return { ok: false, error: `Need at least ${SUMMARISE_THRESHOLD} pins to summarise` }
       }
 
-      const summary = await summarisePins(session.pins, session.videoTitle)
+      const settings = await getSettings()
+      const provider = getProvider(settings)
+      let summary
+      try {
+        summary = await provider.summarise(session.pins, session.videoTitle)
+      } catch (err) {
+        console.error('[Grovepin] summarise failed', err)
+        // Keep the Worker's monthly-limit message so the sidebar's existing limit screen still shows
+        const inner  = err instanceof Error ? err.cause : undefined
+        const status = inner instanceof Error ? (inner.cause as { status?: number } | undefined)?.status : undefined
+        if (status === 429 && inner instanceof Error) {
+          return { ok: false, error: `${inner.message} ${SETTINGS_HINT}` }
+        }
+        return { ok: false, error: SUMMARISE_FAILED_MSG }
+      }
       session.summary = summary
       session.lastSummarisedAt = Date.now()
       await saveSession(session)
-      return { ok: true, data: { summary, lastSummarisedAt: session.lastSummarisedAt } }
+      // usage = free-tier count from the Worker's response (null for BYOK providers)
+      return { ok: true, data: { summary, lastSummarisedAt: session.lastSummarisedAt, usage: provider.usage ?? null } }
+    }
+
+    // Free-tier summaries left this month; null when the user's own key is in use
+    case 'GET_USAGE': {
+      const settings = await getSettings()
+      if (getProvider(settings).id !== 'worker') return { ok: true, data: null }
+      return { ok: true, data: await getRateLimitInfo() }
     }
 
     case 'PURGE_EMPTY_SESSIONS': {

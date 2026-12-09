@@ -20,6 +20,8 @@ const DEFAULT_SETTINGS: UserSettings = {
   pinShortcut:          'n',
   summariseThreshold:   7,
   allowedDomains:       DEFAULT_DOMAINS,
+  aiProvider:           'worker',
+  anthropicApiKey:      '',
 }
 
 // ─── Sessions ─────────────────────────────────────────────────────────────────

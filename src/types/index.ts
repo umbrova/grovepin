@@ -42,6 +42,8 @@ export interface UserSettings {
   pinShortcut: string                 // default 'n'
   summariseThreshold: number          // default 7
   allowedDomains: string[]            // default list of video sites
+  aiProvider?: 'worker' | 'anthropic' // default 'worker'
+  anthropicApiKey?: string            // default ''
 }
 
 // ─── Messages between content ↔ background ───────────────────────────────────
@@ -54,6 +56,7 @@ export type Message =
   | { type: 'SAVE_SESSION';   payload: { session: Session } }
   | { type: 'GET_ALL_SESSIONS' }
   | { type: 'SUMMARISE';      payload: { sessionId: string } }
+  | { type: 'GET_USAGE' }
   | { type: 'GET_SETTINGS' }
   | { type: 'SAVE_SETTINGS';  payload: { settings: Partial<UserSettings> } }
 

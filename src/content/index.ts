@@ -85,14 +85,17 @@ async function init() {
 
   const host = document.createElement('div')
   host.id = 'grovepin-host'
+  // Zero-size, click-through anchor: the sidebar and collapsed rail inside are
+  // position:fixed and re-enable pointer events themselves. A full-height box
+  // here would block clicks on the page's right edge even while collapsed.
   Object.assign(host.style, {
     position:      'fixed',
     top:           '0',
     right:         '0',
-    width:         '220px',
-    height:        '100vh',
+    width:         '0',
+    height:        '0',
     zIndex:        '2147483647',
-    pointerEvents: 'auto',
+    pointerEvents: 'none',
   })
   document.body.appendChild(host)
 
