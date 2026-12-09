@@ -51,8 +51,8 @@ Open via the popup's gear icon, or `chrome://extensions` → Grovepin → Detail
 ```bash
 git clone https://github.com/umbrova/grovepin.git
 cd grovepin
-npm install
-npm run build
+pnpm install
+pnpm build
 ```
 Then open `chrome://extensions` → Enable Developer mode → Load unpacked → select `dist/`
 
@@ -97,8 +97,8 @@ manifest.json
 ## Development
 
 ```bash
-npm run dev     # watch mode — auto-rebuilds on save
-npm run build   # production build → dist/
+pnpm dev        # watch mode — auto-rebuilds on save
+pnpm build      # production build → dist/
 ```
 
 After any change, click the reload icon on the Grovepin card in `chrome://extensions`.
