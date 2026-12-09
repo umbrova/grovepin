@@ -5,7 +5,7 @@ import { AnthropicProvider } from './providers/anthropic'
 
 export type { AIProvider, UsageInfo } from './types'
 export { WorkerProvider, getRateLimitInfo } from './providers/worker'
-export { AnthropicProvider } from './providers/anthropic'
+export { AnthropicProvider, isAnthropicKeyFormat, verifyAnthropicKey, type KeyCheck } from './providers/anthropic'
 
 export function getProvider(settings: UserSettings): AIProvider {
   if (settings.aiProvider === 'anthropic' && settings.anthropicApiKey?.trim()) {

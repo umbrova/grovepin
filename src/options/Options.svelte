@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import type { UserSettings } from '$types/index'
   import type { UsageInfo } from '$lib/ai/types'
+  import { isAnthropicKeyFormat, verifyAnthropicKey, type KeyCheck } from '$lib/ai/providers/anthropic'
   import { getToggleShortcut } from '$lib/shortcut'
 
   const SHORTCUTS_URL = 'chrome://extensions/shortcuts'
@@ -55,6 +56,12 @@
   // ─── AI provider (BYOK) ──────────────────────────────────────────────────────
   $: usingOwnKey  = settings.aiProvider === 'anthropic'
   $: keyMissing   = usingOwnKey && !settings.anthropicApiKey?.trim()
+  $: keyFormatBad = usingOwnKey && !keyMissing && !isAnthropicKeyFormat(settings.anthropicApiKey!.trim())
+
+  // Result of the live check on the last Save; cleared when the key or provider changes
+  let keyCheck: KeyCheck | null = null
+  let checkedKey = ''
+  $: if (keyCheck && (!usingOwnKey || settings.anthropicApiKey?.trim() !== checkedKey)) keyCheck = null
 
   // ─── Stay in the loop (email capture) ───────────────────────────────────────
   // Formspree form endpoint (form ID: meakeapp)
@@ -114,9 +121,22 @@
   $: domainsText = settings.allowedDomains.join('\n')
 
   async function save() {
+    if (keyFormatBad) return
     saving = true
     settings.allowedDomains  = domainsText.split('\n').map(d => d.trim()).filter(Boolean)
     settings.anthropicApiKey = settings.anthropicApiKey?.trim() ?? ''
+
+    // Free live check; a rejected key is not saved, so summaries keep working.
+    // 'unknown' (offline / Anthropic down) still saves.
+    if (usingOwnKey && settings.anthropicApiKey) {
+      checkedKey = settings.anthropicApiKey
+      keyCheck   = await verifyAnthropicKey(checkedKey)
+      if (keyCheck === 'invalid') {
+        saving = false
+        return
+      }
+    }
+
     // The background merges this into the stored settings (other fields are kept)
     await chrome.runtime.sendMessage({ type: 'SAVE_SETTINGS', payload: { settings } })
     saving = false
@@ -183,9 +203,19 @@
             bind:value={settings.anthropicApiKey}
             autocomplete="off"
             spellcheck="false"
+            aria-invalid={keyFormatBad || keyCheck === 'invalid'}
           />
         </label>
         <p class="hint">Your key is stored only on this device and never sent to Grovepin's servers.</p>
+        {#if keyFormatBad}
+          <p class="field-error">This doesn't look like an Anthropic API key. Keys start with <code>sk-ant-</code>.</p>
+        {:else if keyCheck === 'invalid'}
+          <p class="field-error">Anthropic rejected this key, so it wasn't saved. Check that it's copied in full and still active.</p>
+        {:else if keyCheck === 'unknown'}
+          <p class="hint warn">Saved, but we couldn't reach Anthropic to verify the key. It will be checked on your next summary.</p>
+        {:else if keyCheck === 'valid'}
+          <p class="hint ok">Key verified ✓</p>
+        {/if}
         {#if keyMissing}
           <p class="hint warn">Add a key to use your own account. Until then, summaries use Grovepin (default).</p>
         {/if}
@@ -242,8 +272,8 @@
     <!-- Pinned to the bottom of the window so it clearly belongs to the settings, not the page end -->
     <div class="actions">
       <div class="actions-inner">
-        <button type="submit" class="btn primary" disabled={saving}>
-          {#if saving}Saving…{:else if saved}Saved ✓{:else}Save settings{/if}
+        <button type="submit" class="btn primary" disabled={saving || keyFormatBad}>
+          {#if saving}{usingOwnKey && settings.anthropicApiKey ? 'Checking key…' : 'Saving…'}{:else if saved}Saved ✓{:else}Save settings{/if}
         </button>
       </div>
     </div>
@@ -384,6 +414,7 @@
   .hint { font-size: 12.5px; color: var(--gp-muted); line-height: 1.5; }
   .hint + .hint { margin-top: 4px; }
   .hint.warn { color: var(--gp-warn); }
+  .hint.ok { color: var(--gp-accent); }
   .hint a, .hint a:visited { color: var(--gp-accent); font-weight: 550; text-underline-offset: 2px; }
   .row-inline { display: flex; align-items: center; gap: 12px; }
 

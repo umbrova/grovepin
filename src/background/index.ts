@@ -4,7 +4,7 @@ import {
   getSettings, saveSettings, generateId,
 } from '$lib/storage'
 import { getProvider, getRateLimitInfo } from '$lib/ai'
-import { SETTINGS_HINT, SUMMARISE_FAILED_MSG } from '$lib/ai/messages'
+import { KEY_REJECTED_MSG, KEY_THROTTLED_MSG, SETTINGS_HINT, SUMMARISE_FAILED_MSG } from '$lib/ai/messages'
 
 // ─── Message router ───────────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener(
@@ -90,7 +90,13 @@ async function handle(msg: Message & { type: string }): Promise<MessageResponse>
         // Keep the Worker's monthly-limit message so the sidebar's existing limit screen still shows
         const inner  = err instanceof Error ? err.cause : undefined
         const status = inner instanceof Error ? (inner.cause as { status?: number } | undefined)?.status : undefined
-        if (status === 429 && inner instanceof Error) {
+        if (provider.id === 'anthropic' && (status === 401 || status === 403)) {
+          return { ok: false, error: KEY_REJECTED_MSG }
+        }
+        if (provider.id === 'anthropic' && status === 429) {
+          return { ok: false, error: KEY_THROTTLED_MSG }
+        }
+        if (provider.id === 'worker' && status === 429 && inner instanceof Error) {
           return { ok: false, error: `${inner.message} ${SETTINGS_HINT}` }
         }
         return { ok: false, error: SUMMARISE_FAILED_MSG }

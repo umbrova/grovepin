@@ -39,6 +39,35 @@ Rules:
 - Return raw JSON only, nothing else`
 }
 
+const MODELS_URL = 'https://api.anthropic.com/v1/models?limit=1'
+
+// Anthropic keys look like `sk-ant-<type>-…`; this only catches obvious paste mistakes
+export function isAnthropicKeyFormat(key: string): boolean {
+  return /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)
+}
+
+export type KeyCheck = 'valid' | 'invalid' | 'unknown'
+
+// Free check (no tokens): listing models needs a working key.
+// 'unknown' = network error or Anthropic outage, so the caller shouldn't block on it.
+export async function verifyAnthropicKey(key: string): Promise<KeyCheck> {
+  try {
+    const res = await fetch(MODELS_URL, {
+      headers: {
+        'x-api-key':         key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (res.ok) return 'valid'
+    if (res.status === 401 || res.status === 403) return 'invalid'
+    return 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+
 export class AnthropicProvider implements AIProvider {
   readonly id   = 'anthropic'
   readonly name = 'My Anthropic API key'

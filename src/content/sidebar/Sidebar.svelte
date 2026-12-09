@@ -6,7 +6,7 @@
   import { downloadMarkdown } from '$lib/export'
   import { timeAgo } from '$lib/time'
   import { getDeclaredShortcut } from '$lib/shortcut'
-  import { SETTINGS_HINT } from '$lib/ai/messages'
+  import { KEY_REJECTED_MSG, SETTINGS_HINT } from '$lib/ai/messages'
   import type { UsageInfo } from '$lib/ai/types'
 
   export let session: Session
@@ -517,7 +517,9 @@
           </div>
         {:else}
           <div class="gp-error">
-            {#if summaryError.endsWith(SETTINGS_HINT)}
+            {#if summaryError === KEY_REJECTED_MSG}
+              <p>Anthropic rejected your API key. Check it in <button class="gp-inline-link" on:click={openSettings}>Settings</button>.</p>
+            {:else if summaryError.endsWith(SETTINGS_HINT)}
               <p>
                 {summaryError.slice(0, -SETTINGS_HINT.length)}You can add your own Anthropic API key in
                 <button class="gp-inline-link" on:click={openSettings}>Settings</button>.
