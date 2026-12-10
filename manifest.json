@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Grovepin",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "description": "Pin moments in any video, on any platform",
   "background": {
     "service_worker": "src/background/index.ts",
@@ -23,7 +23,9 @@
     "default_title": "Grovepin",
     "default_icon": {
       "16": "icons/icon16.png",
-      "48": "icons/icon48.png"
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
     }
   },
   "options_ui": {
@@ -37,7 +39,8 @@
     "scripting"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "<all_urls>",
+    "https://api.anthropic.com/*"
   ],
   "commands": {
     "toggle-sidebar": {

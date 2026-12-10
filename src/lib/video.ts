@@ -97,20 +97,20 @@ export function hasVideo(): boolean {
   return getVideoElement() !== null
 }
 
-// Platforms we explicitly support — sidebar only shows on these
+// Platforms we explicitly support — skip the decorative-video heuristics on these
 const SUPPORTED_PLATFORMS: Platform[] = [
   'coursera', 'udemy', 'vimeo', 'loom', 'youtube', 'linkedin', 'wistia'
 ]
 
 export function isSupportedVideoPage(): boolean {
-  const platform = detectPlatform(location.href)
-
-  // Always show on known platforms
-  if (SUPPORTED_PLATFORMS.includes(platform)) return true
-
-  // For unknown platforms — check if this looks like intentional video content
+  // Every page needs a real (≥200x120) video — known platforms included,
+  // so e.g. Coursera overview/certificate pages don't get a sidebar
   const video = getVideoElement()
   if (!video) return false
+
+  if (SUPPORTED_PLATFORMS.includes(detectPlatform(location.href))) return true
+
+  // For unknown platforms — check if this looks like intentional video content
 
   // Must have meaningful duration (> 60s rules out most hero/ad loops)
   const duration = video.duration
