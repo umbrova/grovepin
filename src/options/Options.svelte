@@ -153,11 +153,14 @@
     <svg class="logo" width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <rect x="2" y="9" width="28" height="17" rx="3" fill="currentColor" fill-opacity="0.14"/>
       <rect x="2" y="9" width="28" height="17" rx="3" stroke="currentColor" stroke-width="1.6"/>
+      <line x1="2" y1="17.5" x2="30" y2="17.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.45"/>
       <circle cx="14" cy="17.5" r="2.2" fill="currentColor"/>
       <line x1="14" y1="9"  x2="14" y2="26" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" stroke-opacity="0.45"/>
       <line x1="14" y1="2"  x2="14" y2="9"  stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
       <line x1="10.5" y1="4.5" x2="14" y2="3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
       <line x1="17.5" y1="4.5" x2="14" y2="3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="11" y1="7" x2="14" y2="5.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="17" y1="7" x2="14" y2="5.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
     </svg>
     <div>
       <h1>Grovepin settings</h1>
